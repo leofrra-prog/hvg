@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Humanity - Prototype</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            /* Palette de base */
+            --bg-color: #050a14;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --glass-blur: 20px;
+            --text-main: #ffffff;
+            --text-muted: #a0a0a0;
+
+            /* Couleurs Néon par Rôle */
+            --neon-asso: #FF00FF;   /* Rose */
+            --neon-member: #FFD700; /* Jaune */
+            --neon-company: #00FF00;/* Vert */
+            --neon-cyan: #00FFFF;   /* Cyan (Appli par défaut) */
+
+            /* Variable dynamique changée par JS */
+            --current-theme: var(--neon-member); 
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none; /* App feel */
+        }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            height: 100vh;
+            overflow: hidden; /* Scroll géré dans le main */
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- UTILS --- */
+        .glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(var(--glass-blur));
+            -webkit-backdrop-filter: blur(var(--glass-blur));
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .neon-text {
+            color: var(--current-theme);
+            text-shadow: 0 0 10px var(--current-theme), 0 0 20px var(--current-theme);
+            transition: color 0.3s, text-shadow 0.3s;
+        }
+
+        .neon-border {
+            border: 1px solid var(--current-theme);
+            box-shadow: 0 0 5px var(--current-theme);
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        /* --- HEADER --- */
+        header {
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            z-index: 100;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .role-selector select {
+            background: rgba(0,0,0,0.5);
+            color: white;
+            border: 1px solid var(--current-theme);
+            padding: 5px 10px;
+            border-radius: 20px;
+            outline: none;
+            font-family: inherit;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-weight: bold;
+            box-shadow: 0 0 10px var(--current-theme);
+        }
+
+        /* --- TICKER BAR --- */
+        #ticker-bar {
+            height: 40px;
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            overflow: hidden;
+            font-size: 0.9rem;
+            position: relative;
+        }
+
+        .live-indicator {
+            width: 120px;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,0,0,0.3);
+            border-right: 1px solid rgba(255,255,255,0.1);
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        .led {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 8px;
+            background-color: #333;
+        }
+
+        .led.active {
+            background-color: #00FF00;
+            box-shadow: 0 0 8px #00FF00;
+            animation: blink 1s infinite;
+        }
+
+        .led.paused {
+            background-color: #FF0000;
+            box-shadow: 0 0 8px #FF0000;
+        }
+
+        @keyframes blink { 50% { opacity: 0.3; } }
+
+        .ticker-wrapper {
+            flex: 1;
+            overflow: hidden;
+            white-space: nowrap;
+            position: relative;
+        }
+
+        .ticker-content {
+            display: inline-block;
+            padding-left: 100%;
+            animation: ticker 120s linear infinite; /* Très lent */
+        }
+        
+        .ticker-content.paused {
+            animation-play-state: paused;
+        }
+
+        @keyframes ticker {
+            0% { transform: translate3d(0, 0, 0); }
+            100% { transform: translate3d(-100%, 0, 0); }
+        }
+
+        .ticker-item {
+            display: inline-block;
+            padding: 0 30px;
+            color: var(--text-muted);
+        }
+        .ticker-item strong { color: var(--text-main); }
+
+        /* --- MAIN CONTENT --- */
+        main {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            padding-bottom: 90px; /* Espace pour le menu du bas */
+        }
+
+        /* Styles spécifiques aux onglets */
+        
+        /* SEARCH */
+        .search-container {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+            height: 50px;
+        }
+
+        .search-bar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .search-bar.active {
+            width: 100%;
+            border-radius: 12px;
+            justify-content: flex-start;
+            padding-left: 15px;
+        }
+
+        .search-input {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 1.1rem;
+            width: 100%;
+            margin-left: 10px;
+            outline: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+        
+        .search-bar.active .search-input {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .search-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .grid-card {
+            height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: transform 0.2s, height 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .grid-card:hover {
+            transform: scale(1.02);
+            border-color: var(--current-theme);
+        }
+
+        .grid-card.expanded {
+            grid-column: span 2;
+            height: 200px;
+            flex-direction: column;
+            justify-content: flex-start;
+            padding: 20px;
+            text-align: left;
+        }
+
+        /* POSTS */
+        .post-card {
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .post-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #333;
+            margin-right: 10px;
+            border: 2px solid; 
+        }
+        /* Couleurs d'avatar dynamiques via inline style dans le JS */
+        
+        /* MISSIONS */
+        .mission-item {
+            margin-bottom: 15px;
+            border-radius: 12px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .mission-header {
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .mission-date {
+            font-size: 0.8rem;
+            opacity: 0.7;
+        }
+
+        .mission-body {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease;
+            background: rgba(0,0,0,0.2);
+        }
+
+        .mission-content {
+            padding: 15px;
+            border-top: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .mission-item.open .mission-body {
+            max-height: 500px; /* Valeur arbitraire haute */
+        }
+        
+        .status-badge {
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            margin-left: 10px;
+        }
+
+        .btn-apply {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            margin-top: 10px;
+            background: var(--current-theme);
+            color: #000;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            text-transform: uppercase;
+            cursor: pointer;
+            box-shadow: 0 0 10px var(--current-theme);
+        }
+
+        /* PROFIL */
+        .profile-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .profile-pic {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            margin: 0 auto 15px;
+            border: 3px solid var(--current-theme);
+            background: url('https://i.pravatar.cc/300') no-repeat center/cover;
+            box-shadow: 0 0 20px var(--current-theme);
+        }
+        .stats-row {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+        }
+        .stat-box {
+            text-align: center;
+        }
+        .stat-num {
+            font-size: 1.5rem;
+            color: var(--current-theme);
+            font-weight: bold;
+        }
+
+        /* --- BOTTOM NAV --- */
+        #bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 80px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 100;
+            padding-bottom: 10px; /* Safe area */
+            background: rgba(5, 10, 20, 0.8); /* Fond plus sombre */
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: color 0.3s;
+            width: 60px;
+        }
+
+        .nav-item i {
+            font-size: 1.4rem;
+            margin-bottom: 5px;
+            transition: transform 0.2s;
+        }
+
+        .nav-item.active {
+            color: var(--current-theme);
+        }
+        
+        .nav-item.active i {
+            transform: translateY(-5px);
+            text-shadow: 0 0 10px var(--current-theme);
+        }
+
+        /* Bouton central + */
+        .nav-item.nav-add {
+            transform: translateY(-20px);
+        }
+        .nav-item.nav-add .circle {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: var(--current-theme);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 15px var(--current-theme);
+            color: #000;
+        }
+
+        /* MODAL */
+        .modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+        .modal.active { display: flex; }
+        .modal-content {
+            width: 80%;
+            padding: 20px;
+            border-radius: 20px;
+            text-align: center;
+        }
+        .modal input, .modal textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: white;
+            border-radius: 8px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <header class="glass">
+        <div class="logo neon-text">HUMANITY</div>
+        <div class="role-selector">
+            <select id="role-select" onchange="changeRole()">
+                <option value="member">Membre Huma</option>
+                <option value="asso">Association</option>
+                <option value="company">Entreprise</option>
+            </select>
+        </div>
+    </header>
+
+    <div id="ticker-bar" class="glass">
+        <div class="live-indicator" onclick="toggleTicker()">
+            <div id="led" class="led active"></div>
+            <span id="live-text">EN DIRECT</span>
+        </div>
+        <div class="ticker-wrapper">
+            <div class="ticker-content" id="ticker-content">
+                </div>
+        </div>
+    </div>
+
+    <main id="app-content">
+        </main>
+
+    <nav id="bottom-nav" class="glass">
+        <div class="nav-item active" onclick="navigate('home')">
+            <i class="fa-solid fa-house"></i>
+            <span>Accueil</span>
+        </div>
+        <div class="nav-item" onclick="navigate('search')">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <span>Chercher</span>
+        </div>
+        <div class="nav-item nav-add" onclick="navigate('add')">
+            <div class="circle">
+                <i class="fa-solid fa-plus"></i>
+            </div>
+        </div>
+        <div class="nav-item" onclick="navigate('missions')">
+            <i class="fa-solid fa-briefcase"></i>
+            <span>Missions</span>
+        </div>
+        <div class="nav-item" onclick="navigate('profile')">
+            <i class="fa-solid fa-user"></i>
+            <span>Profil</span>
+        </div>
+    </nav>
+
+    <div id="apply-modal" class="modal">
+        <div class="modal-content glass">
+            <h3 class="neon-text">Candidater</h3>
+            <p style="margin-top:10px; font-size:0.9rem;">Pourquoi cette mission vous intéresse ?</p>
+            <textarea rows="4" placeholder="Votre motivation..."></textarea>
+            <button class="btn-apply" onclick="closeModal()">Envoyer</button>
+            <button style="background:transparent; border:none; color:#fff; margin-top:10px; text-decoration:underline;" onclick="closeModal()">Annuler</button>
+        </div>
+    </div>
+
+    <script>
+        // --- DONNÉES FICTIVES ---
+        const tickerPhrases = [
+            "Nouvelle asso 'GreenEarth' vient de rejoindre.", "Collecte alimentaire ce soir à Lyon Part-Dieu.", 
+            "Les Restos du Cœur ont récolté 30 Millions.", "Urgence : Besoin de bénévoles à Marseille.", 
+            "Total Energie lance un programme de mécénat.", "La Croix Rouge ouvre un nouveau centre.",
+            "300 kits d'hygiène distribués ce matin.", "Le refuge 'Animaux Câlins' cherche des croquettes.",
+            "Conférence sur le climat demain 18h.", "Nouveau record de dons via l'app !",
+            "Rejoignez la maraude de ce soir.", "Un toit pour tous : 50 lits ouverts.",
+            "Distribution de soupe populaire annulée (Météo).", "Appel aux dons de vêtements chauds.",
+            "L'association 'Aide Devoirs' recrute.", "Mission nettoyage de plage ce weekend.",
+            "Webinaire gratuit : L'engagement social.", "Fondation Apple donne 1M€.",
+            "Banque Alimentaire : Stocks bas.", "Merci à tous nos 50 000 membres !"
+        ];
+
+        const colors = {
+            member: '#FFD700', // Jaune
+            asso: '#FF00FF',   // Rose
+            company: '#00FF00' // Vert
+        };
+
+        let currentRole = 'member';
+        let currentView = 'home';
+        let isTickerPaused = false;
+
+        // --- INITIALISATION ---
+        window.onload = () => {
+            renderTicker();
+            updateTheme();
+            renderView('home');
+        };
+
+        // --- GESTION DU TICKER ---
+        function renderTicker() {
+            const container = document.getElementById('ticker-content');
+            let html = '';
+            tickerPhrases.forEach(phrase => {
+                html += `<span class="ticker-item">⚡ ${phrase}</span>`;
+            });
+            container.innerHTML = html + html; // Duplication pour fluidité
+        }
+
+        function toggleTicker() {
+            isTickerPaused = !isTickerPaused;
+            const led = document.getElementById('led');
+            const text = document.getElementById('live-text');
+            const content = document.getElementById('ticker-content');
+
+            if(isTickerPaused) {
+                led.classList.remove('active');
+                led.classList.add('paused');
+                text.innerText = "EN PAUSE";
+                text.style.animation = "blink 1s infinite";
+                content.classList.add('paused');
+            } else {
+                led.classList.add('active');
+                led.classList.remove('paused');
+                text.innerText = "EN DIRECT";
+                text.style.animation = "none";
+                content.classList.remove('paused');
+            }
+        }
+
+        // --- GESTION DU RÔLE ---
+        function changeRole() {
+            const select = document.getElementById('role-select');
+            currentRole = select.value;
+            updateTheme();
+            renderView(currentView); // Rafraichir la vue actuelle avec le nouveau rôle
+        }
+
+        function updateTheme() {
+            const root = document.documentElement;
+            const themeColor = colors[currentRole];
+            root.style.setProperty('--current-theme', themeColor);
+        }
+
+        // --- NAVIGATION ---
+        function navigate(view) {
+            currentView = view;
+            
+            // Mise à jour visuelle des boutons
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            // Astuce simple pour trouver le bon bouton sans ID complexe
+            const navIcons = { 'home': 0, 'search': 1, 'add': 2, 'missions': 3, 'profile': 4 };
+            document.querySelectorAll('.nav-item')[navIcons[view]].classList.add('active');
+
+            renderView(view);
+        }
+
+        function renderView(view) {
+            const container = document.getElementById('app-content');
+            container.innerHTML = ''; // Clear
+
+            switch(view) {
+                case 'home':
+                    container.innerHTML = generateHome();
+                    break;
+                case 'search':
+                    container.innerHTML = generateSearch();
+                    break;
+                case 'add':
+                    container.innerHTML = generateAdd();
+                    break;
+                case 'missions':
+                    container.innerHTML = generateMissions();
+                    break;
+                case 'profile':
+                    container.innerHTML = generateProfile();
+                    break;
+            }
+        }
+
+        // --- GÉNÉRATEURS DE VUES (HTML STRINGS) ---
+
+        function generateHome() {
+            // Mélange de posts Asso (Rose), Membre (Jaune), Entreprise (Vert)
+            return `
+                <div class="post-card glass">
+                    <div class="post-header">
+                        <div class="avatar" style="border-color:${colors.asso}"></div>
+                        <div>
+                            <div style="color:${colors.asso}; font-weight:bold;">Fondation Abbé Pierre</div>
+                            <small class="text-muted">Il y a 2h</small>
+                        </div>
+                    </div>
+                    <p>Grande réussite pour la collecte d'hiver ! Merci aux 200 bénévoles présents.</p>
+                </div>
+
+                <div class="post-card glass">
+                    <div class="post-header">
+                        <div class="avatar" style="border-color:${colors.member}"></div>
+                        <div>
+                            <div style="color:${colors.member}; font-weight:bold;">Thomas D.</div>
+                            <small class="text-muted">Il y a 4h</small>
+                        </div>
+                    </div>
+                    <p>Je viens de finir ma première mission de distribution. Expérience incroyable, je recommande !</p>
+                </div>
+
+                <div class="post-card glass">
+                    <div class="post-header">
+                        <div class="avatar" style="border-color:${colors.company}"></div>
+                        <div>
+                            <div style="color:${colors.company}; font-weight:bold;">Tech Solutions</div>
+                            <small class="text-muted">Sponsorisé</small>
+                        </div>
+                    </div>
+                    <p>Nous offrons 2 jours de congés solidaires à tous nos employés pour s'investir sur Humanity.</p>
+                </div>
+                
+                 <div class="post-card glass">
+                    <div class="post-header">
+                        <div class="avatar" style="border-color:${colors.asso}"></div>
+                        <div>
+                            <div style="color:${colors.asso}; font-weight:bold;">SPA Nationale</div>
+                            <small class="text-muted">Il y a 6h</small>
+                        </div>
+                    </div>
+                    <p>Besoin urgent de couvertures pour les box des chiens. Contactez-nous !</p>
+                </div>
+            `;
+        }
+
+        function generateSearch() {
+            // Grille de 6 éléments
+            const items = [
+                {name: "Restos du Coeur", type: "Asso"}, {name: "Paris", type: "Ville"},
+                {name: "Croix Rouge", type: "Asso"}, {name: "Lyon", type: "Ville"},
+                {name: "WWF", type: "Asso"}, {name: "Marseille", type: "Ville"}
+            ];
+            
+            let gridHtml = items.map(item => `
+                <div class="grid-card glass" onclick="toggleCard(this)">
+                    <div class="card-preview">
+                        <h3 style="color:${item.type === 'Asso' ? colors.asso : '#00FFFF'}">${item.name}</h3>
+                        <small>${item.type}</small>
+                    </div>
+                    <div class="card-detail" style="display:none; margin-top:10px;">
+                        <p>Détails complets sur ${item.name}. <br>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
+                        <button style="margin-top:10px; background:var(--current-theme); border:none; padding:5px 10px; border-radius:5px;">Voir plus</button>
+                    </div>
+                </div>
+            `).join('');
+
+            return `
+                <div class="search-container">
+                    <div class="search-bar glass neon-border" onclick="this.classList.toggle('active')">
+                        <i class="fa-solid fa-magnifying-glass" style="color:var(--current-theme)"></i>
+                        <input type="text" class="search-input" placeholder="Assos, Villes, Missions...">
+                    </div>
+                </div>
+                <div class="search-grid">
+                    ${gridHtml}
+                </div>
+            `;
+        }
+
+        function generateAdd() {
+            let actions = "";
+            if(currentRole === 'member') {
+                actions = `
+                    <button class="btn-apply" style="margin-bottom:20px;">Créer un Post</button>
+                    <button class="btn-apply" style="background:transparent; border:1px solid var(--current-theme); color:#fff;">Demande de création d'Asso</button>
+                `;
+            } else {
+                actions = `
+                    <button class="btn-apply" style="margin-bottom:20px;">Publier une Mission</button>
+                    <button class="btn-apply" style="background:transparent; border:1px solid var(--current-theme); color:#fff;">Publier un Fait Marquant</button>
+                `;
+            }
+            return `
+                <div style="text-align:center; padding-top:50px;">
+                    <div style="font-size:3rem; color:var(--current-theme); margin-bottom:20px;">
+                        <i class="fa-solid fa-pen-nib"></i>
+                    </div>
+                    <h2 class="neon-text">Publier</h2>
+                    <p style="margin:20px 0;">Partagez votre engagement ou créez des opportunités.</p>
+                    ${actions}
+                </div>
+            `;
+        }
+
+        function generateMissions() {
+            // Génération de fausses missions selon le rôle
+            const count = (currentRole === 'member') ? 10 : 20;
+            let html = `<h2 class="neon-text" style="margin-bottom:20px;">Missions (${count})</h2>`;
+
+            for(let i=1; i<=count; i++) {
+                // États variés pour la démo
+                let state = "A venir";
+                let color = "#fff";
+                let extraBtn = `<button class="btn-apply" onclick="openModal()">Candidater</button>`;
+                
+                if(i === 1) { state = "Passée"; color="grey"; extraBtn=""; }
+                else if(i === 2) { state = "En attente Asso"; color="orange"; extraBtn="<small>En attente validation...</small>"; }
+                else if(i === 3) { state = "Accepté !"; color="lime"; extraBtn="<button class='btn-apply'>Confirmer présence</button>"; }
+                
+                // Si on est une asso, on voit les candidatures
+                if(currentRole !== 'member') {
+                    extraBtn = `
+                        <div style="display:flex; gap:10px;">
+                            <button class="btn-apply" style="background:${colors.company}">Accepter</button>
+                            <button class="btn-apply" style="background:red; color:white;">Refuser</button>
+                        </div>
+                    `;
+                }
+
+                html += `
+                <div class="mission-item glass" onclick="toggleMission(this)">
+                    <div class="mission-header">
+                        <div>
+                            <strong>Mission humanitaire #${i}</strong>
+                            <div class="mission-date">24 Octobre 2025 • Paris</div>
+                        </div>
+                        <span class="status-badge" style="border:1px solid ${color}; color:${color}">${state}</span>
+                    </div>
+                    <div class="mission-body">
+                        <div class="mission-content">
+                            <p><strong>Lieu :</strong> 12 Rue de la République</p>
+                            <p style="margin:10px 0;">Description détaillée de la mission. Il s'agira d'aider à la distribution et à l'organisation logistique.</p>
+                            ${extraBtn}
+                        </div>
+                    </div>
+                </div>`;
+            }
+            return html;
+        }
+
+        function generateProfile() {
+            return `
+                <div class="profile-header">
+                    <div class="profile-pic"></div>
+                    <h2 class="neon-text">Alexandre Dupont</h2>
+                    <p style="color:${colors[currentRole]}">${currentRole.toUpperCase()}</p>
+                    <p class="text-muted">Lyon, France</p>
+                    <div style="margin-top:10px;">
+                        <span style="background:rgba(255,255,255,0.1); padding:5px 10px; border-radius:15px; font-size:0.8rem;">Ecologie</span>
+                        <span style="background:rgba(255,255,255,0.1); padding:5px 10px; border-radius:15px; font-size:0.8rem;">Social</span>
+                    </div>
+                </div>
+
+                <div class="stats-row glass" style="padding:20px; border-radius:15px; margin-bottom:30px;">
+                    <div class="stat-box">
+                        <div class="stat-num">120</div>
+                        <small>Heures</small>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-num">15</div>
+                        <small>Missions</small>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-num">3</div>
+                        <small>Badges</small>
+                    </div>
+                </div>
+
+                <h3 style="margin-bottom:15px;">Historique récent</h3>
+                <div class="mission-item glass">
+                    <div class="mission-header">
+                        <div><strong>Maraude Hiver</strong><br><small>12/12/2024</small></div>
+                        <span style="color:lime;">Validé</span>
+                    </div>
+                </div>
+                 <div class="mission-item glass">
+                    <div class="mission-header">
+                        <div><strong>Nettoyage Saône</strong><br><small>10/11/2024</small></div>
+                        <span style="color:lime;">Validé</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- INTERACTIONS UI ---
+
+        function toggleCard(card) {
+            // Ferme les autres
+            document.querySelectorAll('.grid-card').forEach(c => {
+                if(c !== card) {
+                    c.classList.remove('expanded');
+                    c.querySelector('.card-detail').style.display = 'none';
+                    c.querySelector('.card-preview').style.display = 'block';
+                }
+            });
+
+            // Toggle courant
+            card.classList.toggle('expanded');
+            const isExpanded = card.classList.contains('expanded');
+            const preview = card.querySelector('.card-preview');
+            const detail = card.querySelector('.card-detail');
+
+            if(isExpanded) {
+                preview.style.display = 'none';
+                detail.style.display = 'block';
+            } else {
+                preview.style.display = 'block';
+                detail.style.display = 'none';
+            }
+        }
+
+        function toggleMission(item) {
+            // Accordéon : ferme les autres
+            document.querySelectorAll('.mission-item').forEach(m => {
+                if(m !== item) m.classList.remove('open');
+            });
+            item.classList.toggle('open');
+        }
+
+        function openModal() {
+            document.getElementById('apply-modal').classList.add('active');
+        }
+        function closeModal() {
+            document.getElementById('apply-modal').classList.remove('active');
+        }
+
+    </script>
+</body>
+</html>
